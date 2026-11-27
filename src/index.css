@@ -1,0 +1,69 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-sans: "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+    --font-display: "Noto Serif KR", "AppleMyungjo", Georgia, serif;
+    --font-mono: "IBM Plex Mono", monospace;
+  }
+
+  html,
+  body {
+    font-family: var(--font-sans);
+    background-color: #faf8f5;
+    color: #181615;
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    line-break: strict;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  p,
+  li,
+  dt,
+  dd,
+  button,
+  a,
+  label {
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
+
+  html.large-text {
+    font-size: 18px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+.font-editorial {
+  font-family: var(--font-display);
+  letter-spacing: -0.025em;
+}
+
+.font-code-mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.text-balance {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  text-wrap: pretty;
+}
