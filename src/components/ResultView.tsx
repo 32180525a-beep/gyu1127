@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
 import {
+  Bookmark,
+  BookmarkCheck,
   ChevronDown,
   ChevronUp,
   Copy,
@@ -13,21 +15,29 @@ import {
 } from 'lucide-react';
 import { AGENCY_INFO } from '../data/agencyInfo';
 import { SENIOR_ARCHETYPES } from '../data/archetypes';
+import { SeniorJobAgency } from '../data/seniorAgencies';
 import { JobProgramCategory, TestResult } from '../types/careerTest';
 import {
   buildWorkEnvironmentSummary,
+  JobPreferenceOverrides,
   recommendSeniorJobs,
 } from '../utils/jobRecommendation';
 import { EditorialImage } from './EditorialImage';
+import { NearestAgencyFinder } from './NearestAgencyFinder';
 
 interface ResultViewProps {
   result: TestResult;
   isPreviewFromDirectory: boolean;
   largeText: boolean;
+  bookmarkedIds: string[];
+  selectedAgencyId?: string | null;
   onToggleLargeText: () => void;
   onRetakeQuiz: () => void;
   onSelectArchetype: (code: string) => void;
   onOpenDirectory: () => void;
+  onToggleBookmark: (id: string) => void;
+  onSelectAgency: (agency: SeniorJobAgency, distanceKm?: number) => void;
+  onOpenConsultationDrawer: () => void;
 }
 
 const PROGRAM_FILTERS: { id: JobProgramCategory | 'ALL'; label: string }[] = [
@@ -42,21 +52,36 @@ export function ResultView({
   result,
   isPreviewFromDirectory,
   largeText,
+  bookmarkedIds,
+  selectedAgencyId,
   onToggleLargeText,
   onRetakeQuiz,
   onSelectArchetype,
   onOpenDirectory,
+  onToggleBookmark,
+  onSelectAgency,
+  onOpenConsultationDrawer,
 }: ResultViewProps) {
   const archetype = SENIOR_ARCHETYPES[result.code] ?? SENIOR_ARCHETYPES.ESFJ;
   const [programFilter, setProgramFilter] = useState<JobProgramCategory | 'ALL'>('ALL');
+  const [preferences, setPreferences] = useState<JobPreferenceOverrides>({
+    activityLevel: 'any',
+    socialMode: 'any',
+    scheduleMode: 'any',
+  });
   const [expandedJobId, setExpandedJobId] = useState<string | null>(null);
   const [showAllJobs, setShowAllJobs] = useState(false);
   const [copyFeedback, setCopyFeedback] = useState<string | null>(null);
 
   const rankedJobs = useMemo(
-    () => recommendSeniorJobs(result, programFilter),
-    [result, programFilter]
+    () => recommendSeniorJobs(result, programFilter, preferences),
+    [result, programFilter, preferences]
   );
+
+  const hasCustomPreferences =
+    preferences.activityLevel !== 'any' ||
+    preferences.socialMode !== 'any' ||
+    preferences.scheduleMode !== 'any';
 
   const visibleJobs = showAllJobs ? rankedJobs : rankedJobs.slice(0, 5);
   const envSummary = useMemo(() => buildWorkEnvironmentSummary(result), [result]);
@@ -120,6 +145,15 @@ export function ResultView({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={onOpenConsultationDrawer}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold text-[#9B111E] bg-white border border-[#9B111E]/50 hover:border-[#9B111E] rounded-[2px] transition-colors cursor-pointer min-h-[40px]"
+          >
+            <BookmarkCheck className="w-4 h-4" />
+            <span>상담 준비표 ({bookmarkedIds.length})</span>
+          </button>
+
           <button
             type="button"
             onClick={onToggleLargeText}
@@ -344,7 +378,7 @@ export function ResultView({
               {archetype.code} 성향 맞춤 시니어 직무 및 근무 환경
             </h2>
             <p className="text-sm sm:text-base text-[#5C5650] mt-1">
-              성향 비율과 직무별 현장 환경 지표를 대조해 적합도 순으로 정렬한 결과입니다.
+              아래 희망 조건을 선택하면 추천 순위와 적합도 점수가 실시간으로 다시 계산됩니다.
             </p>
           </div>
 
@@ -376,11 +410,129 @@ export function ResultView({
           </div>
         </div>
 
+        {/* Interactive Real-Time Work Condition Tuner */}
+        <div className="bg-white border border-[#E5E0D8] rounded-[2px] p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="text-sm font-bold text-[#181615]">
+              내 체력 · 희망 근무 조건 실시간 맞춤 조율
+            </div>
+            {hasCustomPreferences && (
+              <button
+                type="button"
+                onClick={() =>
+                  setPreferences({
+                    activityLevel: 'any',
+                    socialMode: 'any',
+                    scheduleMode: 'any',
+                  })
+                }
+                className="text-xs font-semibold text-[#9B111E] hover:underline underline-offset-4 cursor-pointer"
+              >
+                조건 초기화
+              </button>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+            {/* Activity Demand */}
+            <div className="space-y-1.5">
+              <div className="text-xs font-medium text-[#76706A]">희망 활동 강도</div>
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  { id: 'any', label: '전체' },
+                  { id: 'light', label: '실내·가벼움' },
+                  { id: 'moderate', label: '적당한 보행' },
+                  { id: 'active', label: '활발한 이동' },
+                ].map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() =>
+                      setPreferences((prev) => ({
+                        ...prev,
+                        activityLevel: opt.id as JobPreferenceOverrides['activityLevel'],
+                      }))
+                    }
+                    className={`px-2.5 py-1.5 text-xs font-medium rounded-[2px] border cursor-pointer transition-colors ${
+                      preferences.activityLevel === opt.id
+                        ? 'bg-[#181615] text-white border-[#181615]'
+                        : 'bg-[#FAF8F5] text-[#4D4844] border-[#E5E0D8] hover:border-[#181615]'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Social Density */}
+            <div className="space-y-1.5">
+              <div className="text-xs font-medium text-[#76706A]">사람 만나는 정도</div>
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  { id: 'any', label: '전체' },
+                  { id: 'social', label: '여럿과 소통' },
+                  { id: 'quiet', label: '조용한 집중' },
+                ].map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() =>
+                      setPreferences((prev) => ({
+                        ...prev,
+                        socialMode: opt.id as JobPreferenceOverrides['socialMode'],
+                      }))
+                    }
+                    className={`px-2.5 py-1.5 text-xs font-medium rounded-[2px] border cursor-pointer transition-colors ${
+                      preferences.socialMode === opt.id
+                        ? 'bg-[#181615] text-white border-[#181615]'
+                        : 'bg-[#FAF8F5] text-[#4D4844] border-[#E5E0D8] hover:border-[#181615]'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Schedule Pattern */}
+            <div className="space-y-1.5">
+              <div className="text-xs font-medium text-[#76706A]">선호 근무 시간표</div>
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  { id: 'any', label: '전체' },
+                  { id: 'fixed', label: '규칙적 고정' },
+                  { id: 'flexible', label: '유연·탄력' },
+                ].map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() =>
+                      setPreferences((prev) => ({
+                        ...prev,
+                        scheduleMode: opt.id as JobPreferenceOverrides['scheduleMode'],
+                      }))
+                    }
+                    className={`px-2.5 py-1.5 text-xs font-medium rounded-[2px] border cursor-pointer transition-colors ${
+                      preferences.scheduleMode === opt.id
+                        ? 'bg-[#181615] text-white border-[#181615]'
+                        : 'bg-[#FAF8F5] text-[#4D4844] border-[#E5E0D8] hover:border-[#181615]'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+
         {/* Ranked Job List */}
         <div className="space-y-4">
           {visibleJobs.map((match, idx) => {
             const { job } = match;
             const isExpanded = expandedJobId === job.id;
+            const isBookmarked = bookmarkedIds.includes(job.id);
 
             return (
               <article
@@ -450,25 +602,44 @@ export function ResultView({
                   </div>
                 </div>
 
-                {/* Matched Trait Rationale + Expandable Algorithm Breakdown */}
-                <div className="mt-5 pt-4 border-t border-[#EFEBE4] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                {/* Matched Trait Rationale + Actions */}
+                <div className="mt-5 pt-4 border-t border-[#EFEBE4] flex flex-col md:flex-row md:items-center justify-between gap-3">
                   <p className="text-sm text-[#5C5650]">
                     <span className="font-semibold text-[#181615]">추천 이유: </span>
                     {match.matchedReasons[0]}
                   </p>
 
-                  <button
-                    type="button"
-                    onClick={() => setExpandedJobId(isExpanded ? null : job.id)}
-                    className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#9B111E] hover:text-[#7C0D18] hover:underline underline-offset-4 cursor-pointer whitespace-nowrap shrink-0 py-1"
-                  >
-                    <span>{isExpanded ? '매칭 분석 접기' : '알고리즘 산출 근거 보기'}</span>
-                    {isExpanded ? (
-                      <ChevronUp className="w-4 h-4" />
-                    ) : (
-                      <ChevronDown className="w-4 h-4" />
-                    )}
-                  </button>
+                  <div className="flex flex-wrap items-center gap-3 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => onToggleBookmark(job.id)}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-[2px] border transition-colors cursor-pointer min-h-[36px] ${
+                        isBookmarked
+                          ? 'bg-[#7D5E32] text-white border-[#7D5E32]'
+                          : 'bg-[#FAF8F5] text-[#181615] border-[#DCD6CC] hover:border-[#9B111E]'
+                      }`}
+                    >
+                      {isBookmarked ? (
+                        <BookmarkCheck className="w-4 h-4" />
+                      ) : (
+                        <Bookmark className="w-4 h-4" />
+                      )}
+                      <span>{isBookmarked ? '관심 직무 담김' : '관심 목록 담기'}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setExpandedJobId(isExpanded ? null : job.id)}
+                      className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#9B111E] hover:text-[#7C0D18] hover:underline underline-offset-4 cursor-pointer whitespace-nowrap shrink-0 py-1"
+                    >
+                      <span>{isExpanded ? '매칭 분석 접기' : '산출 근거 보기'}</span>
+                      {isExpanded ? (
+                        <ChevronUp className="w-4 h-4" />
+                      ) : (
+                        <ChevronDown className="w-4 h-4" />
+                      )}
+                    </button>
+                  </div>
                 </div>
 
                 {isExpanded && (
@@ -606,8 +777,16 @@ export function ResultView({
         </div>
       </section>
 
+      {/* Nearest Senior Job Agency Finder by Address */}
+      <NearestAgencyFinder
+        selectedAgencyId={selectedAgencyId}
+        onSelectAgency={onSelectAgency}
+        title="내 집 주소로 가장 가까운 노인일자리 기관 찾기"
+        subtitle="검사 결과를 들고 방문·전화 상담을 받을 수 있는 가까운 시니어클럽과 복지관을 바로 찾아보세요."
+      />
+
       {/* Cheonan Senior Club Luxury Concierge Integration Card */}
-      <section className="pt-8 border-t border-[#E5E0D8]">
+      <section className="pt-4">
         <div className="bg-[#181615] text-[#FAF8F5] rounded-[2px] p-7 sm:p-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="space-y-2.5 max-w-2xl">
             <div className="text-xs sm:text-sm font-semibold text-[#D6B88D]">
@@ -617,8 +796,8 @@ export function ResultView({
               검사 결과를 가지고 {AGENCY_INFO.shortName} 일자리 상담을 받아보세요
             </h2>
             <p className="text-sm sm:text-base text-[#D4CEC6] leading-relaxed">
-              공식 홈페이지에서 현재 모집 중인 사업단 공고를 바로 확인하거나, 위의 ‘결과 요약
-              복사하기’를 눌러 방문·전화 상담 시 담당자에게 성향 결과를 전달하실 수 있습니다.
+              공식 홈페이지에서 현재 모집 중인 사업단 공고를 바로 확인하거나, 위의 ‘상담
+              준비표’를 눌러 방문·전화 상담 시 담당자에게 성향 결과를 전달하실 수 있습니다.
             </p>
             <div className="pt-1 text-xs sm:text-sm text-[#A8A199]">
               <span>{AGENCY_INFO.address}</span>

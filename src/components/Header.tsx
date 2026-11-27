@@ -78,17 +78,17 @@ export function Header({
           </button>
           <button
             type="button"
+            onClick={() => handleLinkClick('guide', 'nearest-agency')}
+            className="whitespace-nowrap shrink-0 py-2 border-b-2 border-transparent hover:text-[#181615] hover:border-[#D6D0C6] transition-colors cursor-pointer"
+          >
+            가까운 기관 찾기
+          </button>
+          <button
+            type="button"
             onClick={() => handleLinkClick('guide', 'programs')}
             className="whitespace-nowrap shrink-0 py-2 border-b-2 border-transparent hover:text-[#181615] hover:border-[#D6D0C6] transition-colors cursor-pointer"
           >
             일자리 제도
-          </button>
-          <button
-            type="button"
-            onClick={() => handleLinkClick('guide', 'faq')}
-            className="whitespace-nowrap shrink-0 py-2 border-b-2 border-transparent hover:text-[#181615] hover:border-[#D6D0C6] transition-colors cursor-pointer"
-          >
-            자주 묻는 질문
           </button>
         </nav>
 
@@ -139,6 +139,13 @@ export function Header({
           </button>
           <button
             type="button"
+            onClick={() => handleLinkClick('guide', 'nearest-agency')}
+            className="w-full text-left px-3 py-3 text-base font-medium text-[#9B111E] hover:bg-[#FAF8F5] rounded-[2px] cursor-pointer"
+          >
+            주소로 가까운 기관 찾기
+          </button>
+          <button
+            type="button"
             onClick={() => handleLinkClick('guide', 'business-units')}
             className="w-full text-left px-3 py-3 text-base font-medium text-[#181615] hover:bg-[#FAF8F5] rounded-[2px] cursor-pointer"
           >
@@ -150,13 +157,6 @@ export function Header({
             className="w-full text-left px-3 py-3 text-base font-medium text-[#181615] hover:bg-[#FAF8F5] rounded-[2px] cursor-pointer"
           >
             일자리 제도 안내
-          </button>
-          <button
-            type="button"
-            onClick={() => handleLinkClick('guide', 'faq')}
-            className="w-full text-left px-3 py-3 text-base font-medium text-[#181615] hover:bg-[#FAF8F5] rounded-[2px] cursor-pointer"
-          >
-            자주 묻는 질문
           </button>
         </div>
       )}

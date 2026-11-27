@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
+import { BookmarkCheck } from 'lucide-react';
 import { ArchetypeDirectory } from './components/ArchetypeDirectory';
+import { ConsultationDrawer } from './components/ConsultationDrawer';
 import { AppView, Header } from './components/Header';
 import { HeroLanding } from './components/HeroLanding';
 import { JobGuideSection } from './components/JobGuideSection';
@@ -8,12 +10,20 @@ import { ResultView } from './components/ResultView';
 import { AGENCY_INFO } from './data/agencyInfo';
 import { SENIOR_ARCHETYPES } from './data/archetypes';
 import { QUIZ_QUESTIONS } from './data/questions';
+import { SeniorJobAgency } from './data/seniorAgencies';
 import { AnswerChoice, QuizAnswer, TestResult } from './types/careerTest';
 import { buildSyntheticResultForType } from './utils/jobRecommendation';
 import { calculateTestResult } from './utils/scoring';
 
 const STORAGE_RESULT_KEY = 'senior_career_mbti_result_v1';
 const STORAGE_LARGE_TEXT_KEY = 'senior_career_mbti_large_text_v1';
+const STORAGE_BOOKMARKS_KEY = 'senior_career_bookmarks_v1';
+const STORAGE_AGENCY_KEY = 'senior_career_selected_agency_v1';
+
+interface SavedAgencySelection {
+  agency: SeniorJobAgency;
+  distanceKm?: number;
+}
 
 function loadSavedResult(): TestResult | null {
   try {
@@ -25,6 +35,34 @@ function loadSavedResult(): TestResult | null {
     }
   } catch {
     // ignore storage errors
+  }
+  return null;
+}
+
+function loadSavedBookmarks(): string[] {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_BOOKMARKS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      return parsed.filter((x): x is string => typeof x === 'string');
+    }
+  } catch {
+    // ignore
+  }
+  return [];
+}
+
+function loadSavedAgency(): SavedAgencySelection | null {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_AGENCY_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as SavedAgencySelection;
+    if (parsed && parsed.agency && parsed.agency.id) {
+      return parsed;
+    }
+  } catch {
+    // ignore
   }
   return null;
 }
@@ -58,6 +96,12 @@ export default function App() {
 
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [answers, setAnswers] = useState<QuizAnswer[]>([]);
+  const [bookmarkedIds, setBookmarkedIds] = useState<string[]>(() => loadSavedBookmarks());
+  const [selectedAgencyState, setSelectedAgencyState] = useState<SavedAgencySelection | null>(() =>
+    loadSavedAgency()
+  );
+  const [drawerOpen, setDrawerOpen] = useState(false);
+
   const [largeText, setLargeText] = useState<boolean>(() => {
     try {
       return window.localStorage.getItem(STORAGE_LARGE_TEXT_KEY) === 'true';
@@ -80,8 +124,40 @@ export default function App() {
     }
   }, [largeText]);
 
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_BOOKMARKS_KEY, JSON.stringify(bookmarkedIds));
+    } catch {
+      // ignore
+    }
+  }, [bookmarkedIds]);
+
+  useEffect(() => {
+    try {
+      if (selectedAgencyState) {
+        window.localStorage.setItem(STORAGE_AGENCY_KEY, JSON.stringify(selectedAgencyState));
+      }
+    } catch {
+      // ignore
+    }
+  }, [selectedAgencyState]);
+
   const handleToggleLargeText = useCallback(() => {
     setLargeText((prev) => !prev);
+  }, []);
+
+  const handleToggleBookmark = useCallback((id: string) => {
+    setBookmarkedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  }, []);
+
+  const handleClearBookmarks = useCallback(() => {
+    setBookmarkedIds([]);
+  }, []);
+
+  const handleSelectAgency = useCallback((agency: SeniorJobAgency, distanceKm?: number) => {
+    setSelectedAgencyState({ agency, distanceKm });
   }, []);
 
   const handleStartQuiz = useCallback(() => {
@@ -106,7 +182,7 @@ export default function App() {
           } else {
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }
-        }, 50);
+        }, 60);
       } else {
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
@@ -145,6 +221,12 @@ export default function App() {
     setCurrentQuestionIndex((idx) => Math.max(0, idx - 1));
   }, []);
 
+  const handleJumpToQuestion = useCallback((index: number) => {
+    if (index >= 0 && index < QUIZ_QUESTIONS.length) {
+      setCurrentQuestionIndex(index);
+    }
+  }, []);
+
   const handleSelectArchetype = useCallback((code: string) => {
     if (!SENIOR_ARCHETYPES[code]) return;
     setActiveResult(buildSyntheticResultForType(code));
@@ -152,6 +234,9 @@ export default function App() {
     setCurrentView('result');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
+
+  const totalSavedCount =
+    bookmarkedIds.length + (selectedAgencyState ? 1 : 0);
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FAF8F5] text-[#181615]">
@@ -173,6 +258,7 @@ export default function App() {
             onViewSavedResult={() => handleNavigate('result')}
             onOpenDirectory={() => handleNavigate('directory')}
             onOpenGuide={() => handleNavigate('guide', 'business-units')}
+            onOpenNearestAgency={() => handleNavigate('guide', 'nearest-agency')}
           />
         )}
 
@@ -183,6 +269,7 @@ export default function App() {
             largeText={largeText}
             onToggleLargeText={handleToggleLargeText}
             onSelectChoice={handleSelectChoice}
+            onJumpToQuestion={handleJumpToQuestion}
             onPrev={handlePrevQuestion}
             onRestart={handleStartQuiz}
             onExit={() => handleNavigate('landing')}
@@ -194,10 +281,15 @@ export default function App() {
             result={activeResult}
             isPreviewFromDirectory={isPreviewFromDirectory}
             largeText={largeText}
+            bookmarkedIds={bookmarkedIds}
+            selectedAgencyId={selectedAgencyState?.agency.id ?? null}
             onToggleLargeText={handleToggleLargeText}
             onRetakeQuiz={handleStartQuiz}
             onSelectArchetype={handleSelectArchetype}
             onOpenDirectory={() => handleNavigate('directory')}
+            onToggleBookmark={handleToggleBookmark}
+            onSelectAgency={handleSelectAgency}
+            onOpenConsultationDrawer={() => setDrawerOpen(true)}
           />
         )}
 
@@ -211,11 +303,41 @@ export default function App() {
         {currentView === 'guide' && (
           <JobGuideSection
             savedCode={savedResult?.code}
+            bookmarkedIds={bookmarkedIds}
+            selectedAgencyId={selectedAgencyState?.agency.id ?? null}
             onStartQuiz={handleStartQuiz}
             onSelectArchetype={handleSelectArchetype}
+            onToggleBookmark={handleToggleBookmark}
+            onSelectAgency={handleSelectAgency}
           />
         )}
       </div>
+
+      {/* Compact Interactive Consultation Checklist Trigger */}
+      {(totalSavedCount > 0 || savedResult) && currentView !== 'quiz' && (
+        <button
+          type="button"
+          onClick={() => setDrawerOpen(true)}
+          className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 px-4 py-3 text-sm font-semibold text-white bg-[#181615] hover:bg-[#9B111E] border border-white/15 rounded-[2px] shadow-md transition-colors cursor-pointer whitespace-nowrap min-h-[44px]"
+        >
+          <BookmarkCheck className="w-4 h-4 text-[#D6B88D]" />
+          <span>상담 준비표</span>
+          <span className="font-code-mono text-xs bg-[#9B111E] px-1.5 py-0.5 rounded-[2px]">
+            {totalSavedCount}
+          </span>
+        </button>
+      )}
+
+      <ConsultationDrawer
+        isOpen={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        savedTypeCode={savedResult?.code ?? activeResult?.code}
+        savedItemIds={bookmarkedIds}
+        onRemoveItem={handleToggleBookmark}
+        onClearItems={handleClearBookmarks}
+        selectedAgency={selectedAgencyState?.agency ?? null}
+        selectedAgencyDistanceKm={selectedAgencyState?.distanceKm}
+      />
 
       {/* Quiet Institutional Editorial Footer */}
       <footer className="mt-20 border-t border-[#E5E0D8] bg-white">
@@ -256,6 +378,13 @@ export default function App() {
               className="text-[#5C5650] hover:text-[#181615] transition-colors cursor-pointer"
             >
               16가지 유형 도감
+            </button>
+            <button
+              type="button"
+              onClick={() => handleNavigate('guide', 'nearest-agency')}
+              className="text-[#5C5650] hover:text-[#181615] transition-colors cursor-pointer"
+            >
+              가까운 기관 찾기
             </button>
             <button
               type="button"

@@ -1,4 +1,4 @@
-import { ArrowRight, BookOpen, ExternalLink, Type } from 'lucide-react';
+import { ArrowRight, BookOpen, ExternalLink, MapPin, Type } from 'lucide-react';
 import { AGENCY_INFO } from '../data/agencyInfo';
 import { EditorialImage } from './EditorialImage';
 
@@ -11,6 +11,7 @@ interface HeroLandingProps {
   onViewSavedResult: () => void;
   onOpenDirectory: () => void;
   onOpenGuide: () => void;
+  onOpenNearestAgency: () => void;
 }
 
 const FOUR_AXES = [
@@ -49,6 +50,7 @@ export function HeroLanding({
   onViewSavedResult,
   onOpenDirectory,
   onOpenGuide,
+  onOpenNearestAgency,
 }: HeroLandingProps) {
   return (
     <main className="max-w-6xl mx-auto px-4 sm:px-8 py-8 sm:py-14">
@@ -123,24 +125,32 @@ export function HeroLanding({
             <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-[#5C5650]">
               <button
                 type="button"
+                onClick={onOpenNearestAgency}
+                className="inline-flex items-center gap-1.5 font-semibold text-[#9B111E] hover:text-[#7C0D18] underline underline-offset-4 cursor-pointer py-1 transition-colors"
+              >
+                <MapPin className="w-4 h-4" />
+                <span>주소로 가까운 기관 찾기</span>
+              </button>
+              <button
+                type="button"
                 onClick={onOpenDirectory}
                 className="inline-flex items-center gap-1.5 font-medium text-[#181615] hover:text-[#9B111E] underline underline-offset-4 cursor-pointer py-1 transition-colors"
               >
                 <BookOpen className="w-4 h-4" />
-                <span>16가지 시니어 성향 유형 먼저 둘러보기</span>
+                <span>16가지 성향 유형 둘러보기</span>
               </button>
               <button
                 type="button"
                 onClick={onOpenGuide}
                 className="font-medium text-[#181615] hover:text-[#9B111E] underline underline-offset-4 cursor-pointer py-1 transition-colors"
               >
-                시니어 일자리 사업단 및 제도 안내 보기
+                사업단 및 제도 안내
               </button>
               <a
                 href={AGENCY_INFO.websiteUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 font-semibold text-[#9B111E] hover:text-[#7C0D18] underline underline-offset-4 py-1 transition-colors"
+                className="inline-flex items-center gap-1 font-medium text-[#7D5E32] hover:text-[#181615] underline underline-offset-4 py-1 transition-colors"
               >
                 <span>{AGENCY_INFO.shortName} 공식 홈페이지</span>
                 <ExternalLink className="w-3.5 h-3.5" />
@@ -152,8 +162,8 @@ export function HeroLanding({
         <div className="lg:col-span-6">
           <div className="relative h-full min-h-[300px] sm:min-h-[420px] rounded-[2px] overflow-hidden border border-[#E5E0D8] bg-[#F4F1EC]">
             <EditorialImage
-              src="/src/assets/images/hero_senior_compass_1795753684800.jpg"
-              alt="햇살 가득한 커뮤니티 공간에서 함께 이야기를 나누고 작업하는 시니어들의 모습"
+              src="/src/assets/images/gomushin_hero_compass_1795757017356.jpg"
+              alt="따뜻한 한옥 마당에 둘러앉아 이야기를 나누며 인생 2막을 준비하는 시니어들의 모습"
               className="w-full h-full object-cover"
               fallbackLabel="인생2막 나침반"
             />

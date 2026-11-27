@@ -9,6 +9,7 @@ interface QuizRunnerProps {
   largeText: boolean;
   onToggleLargeText: () => void;
   onSelectChoice: (questionId: number, choice: AnswerChoice) => void;
+  onJumpToQuestion: (index: number) => void;
   onPrev: () => void;
   onRestart: () => void;
   onExit: () => void;
@@ -32,6 +33,7 @@ export function QuizRunner({
   largeText,
   onToggleLargeText,
   onSelectChoice,
+  onJumpToQuestion,
   onPrev,
   onRestart,
   onExit,
@@ -90,13 +92,42 @@ export function QuizRunner({
         </div>
       </div>
 
-      {/* Hairline Progress Meter */}
-      <div className="mt-5 mb-8">
+      {/* Interactive Progress Meter & Step Navigator */}
+      <div className="mt-5 mb-7 space-y-3">
         <div className="h-1 w-full bg-[#E5E0D8] overflow-hidden">
           <div
             className="h-full bg-[#9B111E] transition-transform duration-200 origin-left"
             style={{ transform: `scaleX(${progressPercent / 100})` }}
           />
+        </div>
+
+        <div
+          className="grid grid-cols-8 sm:grid-cols-16 gap-1.5"
+          aria-label="문항 빠른 이동"
+        >
+          {QUIZ_QUESTIONS.map((q, idx) => {
+            const isAnswered = answers.some((a) => a.questionId === q.id);
+            const isCurrent = idx === currentIndex;
+            const canJump = isAnswered || idx <= answers.length;
+            return (
+              <button
+                key={q.id}
+                type="button"
+                disabled={!canJump}
+                onClick={() => onJumpToQuestion(idx)}
+                title={`${idx + 1}번 문항${isAnswered ? ' (답변 완료)' : ''}`}
+                className={`font-code-mono text-xs py-1.5 rounded-[2px] border transition-colors ${
+                  isCurrent
+                    ? 'bg-[#9B111E] text-white border-[#9B111E] font-semibold cursor-pointer'
+                    : isAnswered
+                      ? 'bg-[#F4F1EC] text-[#181615] border-[#DCD6CC] hover:border-[#9B111E] cursor-pointer'
+                      : 'bg-white text-[#B8B0A4] border-[#EFEBE4] cursor-not-allowed'
+                }`}
+              >
+                {idx + 1}
+              </button>
+            );
+          })}
         </div>
       </div>
 

@@ -1,22 +1,22 @@
 import { SeniorArchetype } from '../types/careerTest';
 
 const TYPE_IMAGES = {
-  ESFJ: '/src/assets/images/type_esfj_crossing_1795754562400.jpg',
-  ENFJ: '/src/assets/images/type_enfj_digital_mentor_1795754564599.jpg',
-  ISFJ: '/src/assets/images/type_isfj_care_companion_1795754563552.jpg',
-  INFJ: '/src/assets/images/type_infj_counselor_1795754565334.jpg',
-  ESTJ: '/src/assets/images/type_estj_field_leader_1795754565377.jpg',
-  ENTJ: '/src/assets/images/type_entj_strategy_leader_1795754566574.jpg',
-  ISTJ: '/src/assets/images/type_istj_safety_inspector_1795754567077.jpg',
-  INTJ: '/src/assets/images/archetype_system_advisor_1795753686971.jpg',
-  ESFP: '/src/assets/images/type_esfp_barista_1795754567111.jpg',
-  ENFP: '/src/assets/images/archetype_culture_mentor_1795753686073.jpg',
-  ISFP: '/src/assets/images/archetype_craft_artisan_1795753686970.jpg',
-  INFP: '/src/assets/images/archetype_community_care_1795753686047.jpg',
-  ESTP: '/src/assets/images/type_estp_delivery_1795754567066.jpg',
-  ENTP: '/src/assets/images/type_entp_tour_planner_1795754566726.jpg',
-  ISTP: '/src/assets/images/type_istp_technician_1795754587148.jpg',
-  INTP: '/src/assets/images/type_intp_librarian_1795754647381.jpg',
+  ESFJ: '/src/assets/images/gomushin_esfj_crossing_1795757017015.jpg',
+  ENFJ: '/src/assets/images/gomushin_enfj_mentor_1795757017564.jpg',
+  ISFJ: '/src/assets/images/gomushin_isfj_care_1795757018810.jpg',
+  INFJ: '/src/assets/images/gomushin_infj_counselor_1795757018697.jpg',
+  ESTJ: '/src/assets/images/gomushin_estj_leader_1795757020161.jpg',
+  ENTJ: '/src/assets/images/gomushin_entj_advisor_1795757020256.jpg',
+  ISTJ: '/src/assets/images/gomushin_istj_inspector_1795757019754.jpg',
+  INTJ: '/src/assets/images/gomushin_intj_archivist_1795757021368.jpg',
+  ESFP: '/src/assets/images/gomushin_esfp_barista_1795757057930.jpg',
+  ENFP: '/src/assets/images/gomushin_enfp_docent_1795757058435.jpg',
+  ISFP: '/src/assets/images/gomushin_isfp_craft_1795757105771.jpg',
+  INFP: '/src/assets/images/gomushin_infp_forest_1795757059553.jpg',
+  ESTP: '/src/assets/images/gomushin_estp_delivery_1795757126697.jpg',
+  ENTP: '/src/assets/images/gomushin_entp_tour_1795757127473.jpg',
+  ISTP: '/src/assets/images/gomushin_istp_technician_1795757127612.jpg',
+  INTP: '/src/assets/images/gomushin_intp_librarian_1795757128548.jpg',
 } as const;
 
 export const SENIOR_ARCHETYPES: Record<string, SeniorArchetype> = {

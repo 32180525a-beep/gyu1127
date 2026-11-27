@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import {
   ArrowRight,
+  Bookmark,
+  BookmarkCheck,
   Building2,
   ChevronDown,
   ChevronUp,
@@ -14,12 +16,18 @@ import {
   SENIOR_BUSINESS_UNITS,
 } from '../data/businessUnits';
 import { FAQ_ITEMS, JOB_PROGRAMS } from '../data/jobPrograms';
+import { SeniorJobAgency } from '../data/seniorAgencies';
 import { JobProgramCategory } from '../types/careerTest';
+import { NearestAgencyFinder } from './NearestAgencyFinder';
 
 interface JobGuideSectionProps {
   savedCode?: string;
+  bookmarkedIds: string[];
+  selectedAgencyId?: string | null;
   onStartQuiz: () => void;
   onSelectArchetype: (code: string) => void;
+  onToggleBookmark: (id: string) => void;
+  onSelectAgency: (agency: SeniorJobAgency, distanceKm?: number) => void;
 }
 
 const UNIT_TABS: { id: JobProgramCategory | 'ALL'; label: string }[] = [
@@ -32,8 +40,12 @@ const UNIT_TABS: { id: JobProgramCategory | 'ALL'; label: string }[] = [
 
 export function JobGuideSection({
   savedCode,
+  bookmarkedIds,
+  selectedAgencyId,
   onStartQuiz,
   onSelectArchetype,
+  onToggleBookmark,
+  onSelectAgency,
 }: JobGuideSectionProps) {
   const [unitFilter, setUnitFilter] = useState<JobProgramCategory | 'ALL'>('ALL');
   const [onlyMyType, setOnlyMyType] = useState(false);
@@ -81,8 +93,14 @@ export function JobGuideSection({
 
   return (
     <main className="max-w-6xl mx-auto px-4 sm:px-8 py-8 sm:py-12 space-y-16">
+      {/* Section 0: Interactive Address-Based Nearest Agency Finder */}
+      <NearestAgencyFinder
+        selectedAgencyId={selectedAgencyId}
+        onSelectAgency={onSelectAgency}
+      />
+
       {/* Section 1: Business Units Directory (사업단 안내) */}
-      <section id="business-units" className="space-y-6">
+      <section id="business-units" className="pt-8 border-t border-[#E5E0D8] space-y-6">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-[#E5E0D8]">
           <div>
             <p className="text-sm font-semibold text-[#9B111E] mb-1.5">
@@ -203,6 +221,7 @@ export function JobGuideSection({
                 const matchesSaved = savedCode
                   ? unit.recommendedTypes.includes(savedCode)
                   : false;
+                const isBookmarked = bookmarkedIds.includes(unit.id);
 
                 return (
                   <article
@@ -222,11 +241,22 @@ export function JobGuideSection({
                           <span aria-hidden="true">·</span>
                           <span>{unit.recruitTiming}</span>
                         </div>
-                        {matchesSaved && savedCode && (
-                          <span className="font-semibold text-[#7D5E32]">
-                            내 유형({savedCode}) 맞춤
-                          </span>
-                        )}
+                        <button
+                          type="button"
+                          onClick={() => onToggleBookmark(unit.id)}
+                          className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-[2px] border transition-colors cursor-pointer ${
+                            isBookmarked
+                              ? 'bg-[#7D5E32] text-white border-[#7D5E32]'
+                              : 'bg-[#FAF8F5] text-[#4D4844] border-[#E5E0D8] hover:border-[#9B111E] hover:text-[#9B111E]'
+                          }`}
+                        >
+                          {isBookmarked ? (
+                            <BookmarkCheck className="w-3.5 h-3.5" />
+                          ) : (
+                            <Bookmark className="w-3.5 h-3.5" />
+                          )}
+                          <span>{isBookmarked ? '찜 완료' : '관심 담기'}</span>
+                        </button>
                       </div>
 
                       <h2 className="font-editorial text-xl sm:text-2xl font-bold text-[#181615] leading-snug">
@@ -347,7 +377,6 @@ export function JobGuideSection({
 
         {/* Official Contact Directory Strip */}
         <div className="bg-white border border-[#E5E0D8] rounded-[2px] overflow-hidden">
-          {/* Primary Featured Agency: 천안시시니어클럽 (Dark Concierge Band) */}
           <div className="bg-[#181615] text-[#FAF8F5] p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
             <div className="space-y-1.5">
               <div className="flex items-center gap-2 text-sm font-semibold text-[#D6B88D]">
